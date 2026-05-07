@@ -63,6 +63,9 @@ struct RuleEditorView: View {
         }
         .padding()
         .frame(width: 500, height: 400)
+        .onDisappear {
+            AppSettings.permissionRules = rules
+        }
         .sheet(isPresented: $showAddSheet) {
             AddRuleView { newRule in
                 rules.append(newRule)

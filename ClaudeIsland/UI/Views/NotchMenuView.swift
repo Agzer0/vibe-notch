@@ -101,27 +101,12 @@ struct NotchMenuView: View {
                     AppSettings.autoApproveEnabled = autoApproveEnabled
                 }
 
-                Button {
+                MenuRow(
+                    icon: "list.bullet.rectangle",
+                    label: "Edit Rules"
+                ) {
                     showRuleEditor = true
-                } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "list.bullet.rectangle")
-                            .font(.system(size: 12))
-                            .foregroundColor(.white.opacity(0.7))
-                            .frame(width: 16)
-                        Text("Edit Rules")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(.white.opacity(0.7))
-                        Spacer()
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.clear)
-                    )
                 }
-                .buttonStyle(.plain)
 
                 AccessibilityRow(isEnabled: AXIsProcessTrusted())
 
