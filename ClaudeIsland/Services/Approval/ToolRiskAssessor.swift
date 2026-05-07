@@ -14,9 +14,6 @@ struct RiskResult: Codable {
 
 enum RiskAssessError: Error {
     case timeout
-    case processError(String)
-    case invalidJSON(String)
-    case claudeNotFound
 }
 
 actor ToolRiskAssessor {
@@ -27,15 +24,7 @@ actor ToolRiskAssessor {
 
     /// Returns nil on failure (caller should degrade to user notification)
     func assess(toolName: String, toolInput: [String: AnyCodable], cwd: String) async -> RiskResult? {
-        // Serialize toolInput to JSON string for the prompt
         let inputDict = toolInput.reduce(into: [String: Any]()) { $0[$1.key] = $1.value.value }
-        let inputJSON: String
-        if let data = try? JSONSerialization.data(withJSONObject: inputDict, options: .sortedKeys),
-           let str = String(data: data, encoding: .utf8) {
-            inputJSON = str
-        } else {
-            inputJSON = "{}"
-        }
 
         let promptJSON: String
         let prompt: [String: Any] = [
@@ -47,7 +36,10 @@ actor ToolRiskAssessor {
            let str = String(data: data, encoding: .utf8) {
             promptJSON = str
         } else {
-            promptJSON = "{\"tool_name\":\"\(toolName)\",\"tool_input\":{},\"cwd\":\"\(cwd)\"}"
+            // Ultra-rare fallback — inputDict should always be JSON-serializable
+            let escapedTool = toolName.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+            let escapedCwd = cwd.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+            promptJSON = "{\"tool_name\":\"\(escapedTool)\",\"tool_input\":{},\"cwd\":\"\(escapedCwd)\"}"
         }
 
         let claudePath = findClaudeBinary()
