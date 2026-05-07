@@ -30,12 +30,12 @@ struct HookInstaller {
 
         updateSettings(at: ClaudePaths.settingsFile)
 
-        // Install tool-audit skill
-        let skillsDir = ClaudePaths.claudeDir.appendingPathComponent("skills")
-        try? FileManager.default.createDirectory(at: skillsDir, withIntermediateDirectories: true)
+        // Install tool-audit skill (directory-based, per Claude Code skill spec)
+        let skillDir = ClaudePaths.claudeDir.appendingPathComponent("skills/tool-audit")
+        try? FileManager.default.createDirectory(at: skillDir, withIntermediateDirectories: true)
 
-        if let skillBundle = Bundle.main.url(forResource: "tool-audit", withExtension: "md") {
-            let skillDest = skillsDir.appendingPathComponent("tool-audit.md")
+        if let skillBundle = Bundle.main.url(forResource: "SKILL", withExtension: "md", subdirectory: "tool-audit") {
+            let skillDest = skillDir.appendingPathComponent("SKILL.md")
             try? FileManager.default.removeItem(at: skillDest)
             try? FileManager.default.copyItem(at: skillBundle, to: skillDest)
         }
@@ -291,8 +291,8 @@ struct HookInstaller {
             try? data.write(to: settings)
         }
 
-        let skillDest = ClaudePaths.claudeDir.appendingPathComponent("skills/tool-audit.md")
-        try? FileManager.default.removeItem(at: skillDest)
+        let skillDir = ClaudePaths.claudeDir.appendingPathComponent("skills/tool-audit")
+        try? FileManager.default.removeItem(at: skillDir)
     }
 
     private static func detectPython() -> String {
