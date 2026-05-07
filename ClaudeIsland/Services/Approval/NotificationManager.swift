@@ -1,3 +1,10 @@
+//
+//  NotificationManager.swift
+//  ClaudeIsland
+//
+//  UNUserNotificationCenter wrapper for permission-request push notifications
+//
+
 import AppKit
 import UserNotifications
 import os.log
@@ -65,8 +72,11 @@ private final class NotificationDelegate: NSObject, UNUserNotificationCenterDele
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        // Bring Vibe Notch to foreground when user clicks notification
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        completionHandler()
+        // UNUserNotificationCenterDelegate calls this on a background queue.
+        // NSApplication.activate must be called from the main thread.
+        DispatchQueue.main.async {
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            completionHandler()
+        }
     }
 }
