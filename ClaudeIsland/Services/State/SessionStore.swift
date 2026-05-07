@@ -122,6 +122,23 @@ actor SessionStore {
     // MARK: - Hook Event Processing
 
     private func processHookEvent(_ event: HookEvent) async {
+        // Auto-approval short-circuit — runs before any state mutation.
+        // If the tool is auto-approved, respond via socket and return immediately
+        // so no phase change, tool status update, or notch UI is triggered.
+        if event.event == "PermissionRequest",
+           let toolUseId = event.toolUseId,
+           AppSettings.autoApproveEnabled {
+            let decision = await AutoApprovalManager.shared.evaluate(event)
+            if decision == .allow {
+                HookSocketServer.shared.respondToPermission(
+                    toolUseId: toolUseId,
+                    decision: "allow",
+                    reason: "Auto-approved: low risk"
+                )
+                return
+            }
+        }
+
         let sessionId = event.sessionId
         let isNewSession = sessions[sessionId] == nil
         var session = sessions[sessionId] ?? createSession(from: event)
