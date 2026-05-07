@@ -129,12 +129,13 @@ actor SessionStore {
            let toolUseId = event.toolUseId,
            AppSettings.autoApproveEnabled {
             let decision = await AutoApprovalManager.shared.evaluate(event)
-            if decision == .allow {
+            if case .allow(let reason) = decision {
                 HookSocketServer.shared.respondToPermission(
                     toolUseId: toolUseId,
                     decision: "allow",
-                    reason: "Auto-approved: low risk"
+                    reason: reason
                 )
+                Self.logger.debug("Auto-approved tool \(toolUseId.prefix(12), privacy: .public): \(reason)")
                 return
             }
         }

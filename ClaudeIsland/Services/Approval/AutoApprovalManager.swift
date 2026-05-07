@@ -4,7 +4,7 @@ import os.log
 private let logger = Logger(subsystem: "com.claudeisland", category: "AutoApproval")
 
 enum ApprovalDecision {
-    case allow
+    case allow(reason: String)
     case ask
 }
 
@@ -47,7 +47,7 @@ actor AutoApprovalManager {
         let allowlist = AppSettings.permissionRules.filter { $0.action == .allowlist }
         if matchRule(list: allowlist, toolName: toolName, inputJSON: toolInputJSON) {
             logger.info("Allowlist match for \(toolName) — auto-approving")
-            return .allow
+            return .allow(reason: "Allowlist match for \(toolName)")
         }
 
         // 3. Gray area — sub-agent assessment
@@ -59,7 +59,7 @@ actor AutoApprovalManager {
         ) {
             if result.risk == .low {
                 logger.info("Sub-agent assessed low risk for \(toolName) — auto-approving")
-                return .allow
+                return .allow(reason: "Sub-agent: \(result.reason)")
             } else {
                 logger.info("Sub-agent assessed \(result.risk.rawValue) risk for \(toolName) — asking user")
                 notifyIfEnabled(toolName: toolName, risk: result.risk.rawValue, reason: result.reason)
