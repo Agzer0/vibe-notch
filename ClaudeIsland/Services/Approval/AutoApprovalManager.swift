@@ -13,7 +13,18 @@ actor AutoApprovalManager {
 
     private init() {}
 
-    /// Evaluate a PermissionRequest event. Returns .allow to auto-approve, .ask to show UI.
+    /// Evaluate a PermissionRequest event against allowlist/blocklist rules
+    /// and optional sub-agent risk assessment.
+    ///
+    /// Decision flow:
+    /// 1. Blocklist match       → .ask + optional notification
+    /// 2. Allowlist match       → .allow (silent)
+    /// 3. Sub-agent .low        → .allow (silent)
+    /// 4. Sub-agent medium/high → .ask + optional notification
+    /// 5. Sub-agent failure     → .ask (degradation)
+    ///
+    /// - Parameter event: The hook event to evaluate.
+    /// - Returns: `.allow` for auto-approval, `.ask` to show the permission UI.
     func evaluate(_ event: HookEvent) async -> ApprovalDecision {
         guard AppSettings.autoApproveEnabled else {
             logger.debug("Auto-approval disabled, defaulting to ask")
@@ -68,7 +79,10 @@ actor AutoApprovalManager {
         for rule in list {
             guard rule.toolName == toolName else { continue }
             guard let pattern = rule.parameterPattern else { return true }
-            guard let regex = try? NSRegularExpression(pattern: pattern) else { continue }
+            guard let regex = try? NSRegularExpression(pattern: pattern) else {
+                logger.warning("Skipping rule for \(rule.toolName) — invalid regex pattern: \(pattern)")
+                continue
+            }
             let range = NSRange(inputJSON.startIndex..., in: inputJSON)
             if regex.firstMatch(in: inputJSON, range: range) != nil {
                 return true
