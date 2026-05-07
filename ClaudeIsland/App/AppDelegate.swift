@@ -68,6 +68,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Mixpanel.mainInstance().flush()
 
         HookInstaller.installIfNeeded()
+        NotificationManager.shared.setupDelegate()
+        NotificationManager.shared.requestAuthorization()
         NSApplication.shared.setActivationPolicy(.accessory)
 
         windowManager = WindowManager()

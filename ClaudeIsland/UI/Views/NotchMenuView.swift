@@ -20,6 +20,9 @@ struct NotchMenuView: View {
     @ObservedObject private var soundSelector = SoundSelector.shared
     @State private var hooksInstalled: Bool = false
     @State private var launchAtLogin: Bool = false
+    @State private var autoApproveEnabled: Bool = AppSettings.autoApproveEnabled
+    @State private var notifyOnPermission: Bool = AppSettings.notifyOnPermission
+    @State private var showRuleEditor = false
 
     var body: some View {
         // ScrollView so the menu gracefully scrolls when content exceeds the
@@ -80,6 +83,46 @@ struct NotchMenuView: View {
                     }
                 }
 
+                MenuToggleRow(
+                    icon: "bell.badge",
+                    label: "Notify on Permission",
+                    isOn: notifyOnPermission
+                ) {
+                    notifyOnPermission.toggle()
+                    AppSettings.notifyOnPermission = notifyOnPermission
+                }
+
+                MenuToggleRow(
+                    icon: "bolt.shield",
+                    label: "Auto-Approve Low Risk",
+                    isOn: autoApproveEnabled
+                ) {
+                    autoApproveEnabled.toggle()
+                    AppSettings.autoApproveEnabled = autoApproveEnabled
+                }
+
+                Button {
+                    showRuleEditor = true
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "list.bullet.rectangle")
+                            .font(.system(size: 12))
+                            .foregroundColor(.white.opacity(0.7))
+                            .frame(width: 16)
+                        Text("Edit Rules")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(.white.opacity(0.7))
+                        Spacer()
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color.clear)
+                    )
+                }
+                .buttonStyle(.plain)
+
                 AccessibilityRow(isEnabled: AXIsProcessTrusted())
 
                 Divider()
@@ -122,12 +165,17 @@ struct NotchMenuView: View {
                 refreshStates()
             }
         }
+        .sheet(isPresented: $showRuleEditor) {
+            RuleEditorView()
+        }
     }
 
     private func refreshStates() {
         hooksInstalled = HookInstaller.isInstalled()
         launchAtLogin = SMAppService.mainApp.status == .enabled
         screenSelector.refreshScreens()
+        autoApproveEnabled = AppSettings.autoApproveEnabled
+        notifyOnPermission = AppSettings.notifyOnPermission
     }
 }
 
